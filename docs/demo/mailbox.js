@@ -15,6 +15,61 @@ const titles = [
 ];
 const subject = (v, n) => `[PATCH ${v}${n}/3] ${titles[n]}`;
 
+// The part of each patch after its "---": diffstat and diff
+const dev = (hunk, stat, sum) => ` net/core/dev.c | ${stat}
+ 1 file changed, ${sum}
+
+diff --git a/net/core/dev.c b/net/core/dev.c
+--- a/net/core/dev.c
++++ b/net/core/dev.c
+${hunk}`;
+const diffs = [
+  '',
+  dev(
+    `@@ -20,7 +20,6 @@ u32 dev_sum(struct sk_buff *skb)
+ \tu32 sum = 0;
++\tu32 csum = skb_csum(skb);
+ 
+ \tfor (i = 0; i < skb->len; i++) {
+-\t\tu32 csum = skb_csum(skb);
+-
+ \t\tsum += skb->data[i] ^ csum;
+ \t}
+`,
+    '3 +--',
+    '1 insertion(+), 2 deletions(-)',
+  ),
+  dev(
+    `@@ -10,5 +10,8 @@ int dev_len(struct sk_buff *skb)
+ \tint len;
+ 
+-\tlen = slow_len(skb);
++\tif (skb->len < 128)
++\t\tlen = fast_len(skb);
++\telse
++\t\tlen = slow_len(skb);
+ \treturn len;
+ }
+`,
+    '5 ++++-',
+    '4 insertions(+), 1 deletion(-)',
+  ),
+  ` tools/testing/net/fast_path.sh | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/tools/testing/net/fast_path.sh b/tools/testing/net/fast_path.sh
+new file mode 100755
+--- /dev/null
++++ b/tools/testing/net/fast_path.sh
+@@ -0,0 +1,5 @@
++#!/bin/sh
++# A packet under 128 bytes takes the fast path
++set -e
++ping -c 1 -s 64 127.0.0.1
++grep -q fast_path /proc/net/dev_stats
+`,
+];
+
 // A cover letter and its 3 patches, sent one minute apart
 const series = (v, id, day) =>
   titles.map((t, n) => ({
@@ -24,7 +79,7 @@ const series = (v, id, day) =>
     date: `2026-03-${day}T09:0${n}:00Z`,
     parents: n ? [`${id}0@example.org`] : [],
     body: n
-      ? `Signed-off-by: ${alice}\n---\n net/core/dev.c | 2 +-\n`
+      ? `Signed-off-by: ${alice}\n---\n${diffs[n]}`
       : `This adds a fast path for packets under 128 bytes.\n`,
   }));
 
