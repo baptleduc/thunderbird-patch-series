@@ -44,12 +44,15 @@ diff --git a/a.sql b/a.sql
 `;
 
 // The message of Thunderbird's plain text display, with the diff script run on it
-async function display(body, html = esc(body)) {
+async function display(body, settings = {}, html = esc(body)) {
   const dom = new JSDOM(
     `<html><head></head><body><div class="moz-text-plain"><pre>${html}</pre></div></body></html>`,
     { runScripts: 'outside-only' },
   );
   const { window } = dom;
+  window.browser = {
+    storage: { local: { get: async defaults => ({ ...defaults, ...settings }) } },
+  };
   window.eval(script);
   await settle();
   return window.document;
@@ -83,7 +86,7 @@ test('diff: a line cut by a link keeps its class after the link', async () => {
     'https://example.com/x',
     '<a href="https://example.com/x">https://example.com/x</a>',
   );
-  const doc = await display(PATCH, html);
+  const doc = await display(PATCH, {}, html);
   assert.deepEqual(lines(doc, 'addition'), [
     '+\treturn bar( 1);\n',
     '+// see ',
@@ -99,4 +102,13 @@ test('diff: a message without a diff is left as is', async () => {
   const doc = await display(body);
   assert.equal(doc.querySelector('style'), null);
   assert.equal(doc.querySelector('pre').textContent, body);
+});
+
+test('diff: a chosen theme, or none', async () => {
+  const dark = await display(PATCH, { diffTheme: 'dark' });
+  assert.match(dark.querySelector('style').textContent, /#7ee787/);
+  assert.doesNotMatch(dark.querySelector('style').textContent, /prefers-color-scheme/);
+  const none = await display(PATCH, { diffTheme: 'none' });
+  assert.equal(none.querySelector('style'), null);
+  assert.equal(none.querySelector('pre').children.length, 0);
 });

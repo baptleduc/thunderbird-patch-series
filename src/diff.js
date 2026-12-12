@@ -54,10 +54,15 @@ function lineClasses() {
   };
 }
 
-function colorDiff(doc, pre) {
+const DIFF_DEFAULTS = { diffTheme: 'auto' };
+
+function colorDiff(doc, pre, { diffTheme }) {
+  if (diffTheme === 'none') return;
   const style = doc.createElement('style');
-  // Light or dark as the system
-  style.textContent = `${DIFF_THEMES.light}\n@media (prefers-color-scheme: dark) {\n${DIFF_THEMES.dark}\n}`;
+  style.textContent =
+    diffTheme === 'auto'
+      ? `${DIFF_THEMES.light}\n@media (prefers-color-scheme: dark) {\n${DIFF_THEMES.dark}\n}`
+      : DIFF_THEMES[diffTheme];
   doc.head.append(style);
 
   // Text nodes are cut by links and quotes: a line may go on in the next one
@@ -86,4 +91,8 @@ function colorDiff(doc, pre) {
 
 // Every displayed message runs this: leave at once when it has no diff
 const pre = document.querySelector('body > div.moz-text-plain > pre');
-if (pre && HUNK.test(pre.textContent)) colorDiff(document, pre);
+if (pre && HUNK.test(pre.textContent))
+  browser.storage.local
+    .get(DIFF_DEFAULTS)
+    .then(settings => colorDiff(document, pre, settings))
+    .catch(console.error);
