@@ -21,8 +21,10 @@ Open any message of a series (cover letter, patch or reply) and click
 ## Colored diffs
 
 The diff of a plain text patch is colored, light or dark as the system.
-The extension settings choose the colors, or turn them off, the width of
-tabs, and can show the spaces and tabs of the added and removed lines.
+The extension settings choose the colors, among them themes of highlight.js
+as the Colored Diffs add-on offers (Solarized, Nord, Dracula, Gruvbox...),
+or turn them off; they set the width of tabs, and can show the spaces and
+tabs of the added and removed lines.
 
 ## Keyboard
 

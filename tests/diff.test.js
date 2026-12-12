@@ -108,6 +108,14 @@ test('diff: a chosen theme, or none', async () => {
   const dark = await display(PATCH, { diffTheme: 'dark' });
   assert.match(dark.querySelector('style').textContent, /#7ee787/);
   assert.doesNotMatch(dark.querySelector('style').textContent, /prefers-color-scheme/);
+  const nord = await display(PATCH, { diffTheme: 'nord' });
+  assert.match(
+    nord.querySelector('style').textContent,
+    /\.pd-diff \{ color: #d8dee9; background: #2e3440 \}/,
+  );
+  assert.match(nord.querySelector('style').textContent, /\.pd-addition \{ color: #a3be8c \}/);
+  const unknown = await display(PATCH, { diffTheme: 'gone' });
+  assert.match(unknown.querySelector('style').textContent, /prefers-color-scheme/);
   const none = await display(PATCH, { diffTheme: 'none' });
   assert.equal(none.querySelector('style'), null);
   assert.equal(none.querySelector('pre').children.length, 0);

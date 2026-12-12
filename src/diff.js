@@ -17,6 +17,29 @@ const DIFF_THEMES = {
 .pd-comment { color: #8b949e; font-weight: bold }`,
 };
 
+// Themes of highlight.js, as the Colored Diffs add-on offers them: the text
+// and background of the message, then the color of added, removed, @@ and
+// header lines
+const PALETTES = {
+  'atom-one-light': ['#383a42', '#fafafa', '#50a14f', '#e45649', '#4078f2', '#a0a1a7'],
+  'atom-one-dark': ['#abb2bf', '#282c34', '#98c379', '#e06c75', '#61aeee', '#5c6370'],
+  dracula: ['#e9e9f4', '#282936', '#ebff87', '#ea51b2', '#00f769', '#626483'],
+  'gruvbox-light': ['#504945', '#f9f5d7', '#79740e', '#9d0006', '#d65d0e', '#bdae93'],
+  'gruvbox-dark': ['#d5c4a1', '#1d2021', '#b8bb26', '#fb4934', '#d65d0e', '#665c54'],
+  monokai: ['#f8f8f2', '#272822', '#a6e22e', '#f92672', '#cc6633', '#75715e'],
+  nord: ['#d8dee9', '#2e3440', '#a3be8c', '#bf616a', '#5e81ac', '#4c566a'],
+  'solarized-light': ['#586e75', '#fdf6e3', '#859900', '#dc322f', '#d33682', '#839496'],
+  'solarized-dark': ['#93a1a1', '#002b36', '#859900', '#dc322f', '#d33682', '#657b83'],
+  'tokyo-night': ['#9aa5ce', '#1a1b26', '#9ece6a', '#f7768e', '#565f89', '#565f89'],
+  'tomorrow-night': ['#cccccc', '#2d2d2d', '#99cc99', '#f2777a', '#a3685a', '#999999'],
+};
+const paletteCss = ([text, background, addition, deletion, meta, comment]) =>
+  `.pd-diff { color: ${text}; background: ${background} }
+.pd-addition { color: ${addition} }
+.pd-deletion { color: ${deletion} }
+.pd-meta { color: ${meta} }
+.pd-comment { color: ${comment}; font-weight: bold }`;
+
 // The lines of the old and new file in the hunk, when not 1
 const HUNK = /^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@/m;
 // The first line of the header of a file
@@ -67,10 +90,13 @@ function colorDiff(doc, pre, { diffTheme, tabSize, showSpaces }) {
   // An emptied field is stored as ""
   pre.style.tabSize = Number(tabSize) || 8;
   const style = doc.createElement('style');
+  // A theme of highlight.js colors the whole message, as its background
+  pre.classList.add('pd-diff');
   style.textContent =
-    diffTheme === 'auto'
-      ? `${DIFF_THEMES.light}\n@media (prefers-color-scheme: dark) {\n${DIFF_THEMES.dark}\n}`
-      : DIFF_THEMES[diffTheme];
+    DIFF_THEMES[diffTheme] ??
+    (PALETTES[diffTheme]
+      ? paletteCss(PALETTES[diffTheme])
+      : `${DIFF_THEMES.light}\n@media (prefers-color-scheme: dark) {\n${DIFF_THEMES.dark}\n}`);
   if (showSpaces) style.textContent += `\n${MARKS}`;
   doc.head.append(style);
 
