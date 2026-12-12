@@ -136,11 +136,17 @@ class Thunderbird(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp(prefix='patch-series-e2e-'))
+        profile(cls.tmp / 'profile', {'marionette.port': 0})
+        cls.log = open(cls.tmp / 'log', 'w')
+        cls.start()
+
+    @classmethod
+    def start(cls):
         prof = cls.tmp / 'profile'
-        profile(prof, {'marionette.port': 0})
+        # Written again once Marionette listens
+        (prof / 'MarionetteActivePort').unlink(missing_ok=True)
         # Marionette may run scripts in the windows of Thunderbird itself
         env = dict(os.environ, MOZ_HEADLESS='1', MOZ_REMOTE_ALLOW_SYSTEM_ACCESS='1')
-        cls.log = open(cls.tmp / 'log', 'w')
         cls.tb = subprocess.Popen(['thunderbird', '--headless', '--marionette',
                                    '--no-remote',
                                    '--profile', str(prof)], env=env, stdout=cls.log,
@@ -154,12 +160,23 @@ class Thunderbird(unittest.TestCase):
             raise
 
     @classmethod
-    def tearDownClass(cls):
+    def stop(cls):
+        # Quit as a user would, so that Thunderbird saves the state of the profile
+        try:
+            cls.m.call('Marionette:Quit', {'flags': ['eAttemptQuit']})
+            cls.tb.wait(30)
+            return
+        except Exception:
+            pass
         cls.tb.terminate()
         try:
             cls.tb.wait(10)
         except subprocess.TimeoutExpired:
             cls.tb.kill()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.stop()
         cls.log.close()
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
@@ -195,7 +212,7 @@ class Thunderbird(unittest.TestCase):
             await shown('b1@example.org');
             return selected();"""), 'b1@example.org')
 
-    def test_diff_is_colored(self):
+    def assertDiffColored(self):
         # The script colors the messages shown once the extension has started,
         # which may be after Marionette: show the message again until then
         self.assertTrue(self.js("""
@@ -208,6 +225,14 @@ class Thunderbird(unittest.TestCase):
               return span;
             }, 'colored diff');
             return span.textContent.startsWith('+');"""))
+
+    def test_diff_is_colored(self):
+        self.assertDiffColored()
+
+    def test_diff_is_colored_after_a_restart(self):
+        self.stop()
+        self.start()
+        self.assertDiffColored()
 
     def test_keyboard_next_and_previous_patch(self):
         # WebDriver key codes
