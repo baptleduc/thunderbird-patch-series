@@ -54,9 +54,15 @@ function lineClasses() {
   };
 }
 
-const DIFF_DEFAULTS = { diffTheme: 'auto', tabSize: 8 };
+// The marks of white space take no room, so the text keeps its columns
+const MARKS = `.pd-space, .pd-tab { position: relative }
+.pd-space::before, .pd-tab::before { position: absolute; opacity: 0.5 }
+.pd-space::before { content: '·' }
+.pd-tab::before { content: '→' }`;
 
-function colorDiff(doc, pre, { diffTheme, tabSize }) {
+const DIFF_DEFAULTS = { diffTheme: 'auto', tabSize: 8, showSpaces: false };
+
+function colorDiff(doc, pre, { diffTheme, tabSize, showSpaces }) {
   if (diffTheme === 'none') return;
   // An emptied field is stored as ""
   pre.style.tabSize = Number(tabSize) || 8;
@@ -65,6 +71,7 @@ function colorDiff(doc, pre, { diffTheme, tabSize }) {
     diffTheme === 'auto'
       ? `${DIFF_THEMES.light}\n@media (prefers-color-scheme: dark) {\n${DIFF_THEMES.dark}\n}`
       : DIFF_THEMES[diffTheme];
+  if (showSpaces) style.textContent += `\n${MARKS}`;
   doc.head.append(style);
 
   // Text nodes are cut by links and quotes: a line may go on in the next one
@@ -82,7 +89,15 @@ function colorDiff(doc, pre, { diffTheme, tabSize }) {
       if (cls) {
         const span = doc.createElement('span');
         span.className = `pd-${cls}`;
-        span.append(piece);
+        const marked = showSpaces && (cls === 'addition' || cls === 'deletion');
+        for (const part of marked ? piece.split(/([ \t])/) : [piece]) {
+          if (marked && (part === ' ' || part === '\t')) {
+            const ws = doc.createElement('span');
+            ws.className = part === ' ' ? 'pd-space' : 'pd-tab';
+            ws.textContent = part;
+            span.append(ws);
+          } else if (part) span.append(part);
+        }
         frag.append(span);
       } else frag.append(piece);
       lineStart = piece.endsWith('\n');

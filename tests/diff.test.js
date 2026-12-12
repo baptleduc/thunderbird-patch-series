@@ -123,3 +123,12 @@ test('diff: the width of tabs', async () => {
     assert.equal(doc.querySelector('pre').style.tabSize, width);
   }
 });
+
+test('diff: the marks of white space', async () => {
+  const doc = await display(PATCH, { showSpaces: true });
+  const marks = s => [...doc.querySelectorAll(s)].map(e => e.textContent);
+  assert.deepEqual(marks('.pd-tab'), ['\t', '\t']);
+  assert.equal(marks('.pd-space').length, 7, 'on added and removed lines only');
+  assert.match(doc.querySelector('style').textContent, /content: '·'/);
+  assert.equal(doc.querySelector('pre').textContent, PATCH, 'copied as it was');
+});
