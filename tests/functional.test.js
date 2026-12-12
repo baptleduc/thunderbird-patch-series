@@ -305,8 +305,8 @@ test('folders: only the folder of the message, unless all folders are searched',
 });
 
 // The popup, as the user sees it
-async function popup(displayed, opts) {
-  const fake = fakeMessenger(mailbox(), { displayed, ...opts });
+async function popup(displayed, opts, mails = mailbox()) {
+  const fake = fakeMessenger(mails, { displayed, ...opts });
   const window = await openPage('popup.html', fake.messenger);
   const doc = window.document;
   const rows = [...doc.querySelectorAll('#list li')];
@@ -357,10 +357,11 @@ test('popup: « and » step between versions', async () => {
     buttons.map(b => [b.textContent, b.disabled]),
     [
       ['«', true],
+      ['git am', false],
       ['»', false],
     ],
   );
-  buttons[1].click();
+  buttons[2].click();
   await settle();
   eq(fake.calls.selected, [fake.idOf('c2@x')]);
   assert.ok(window.closed);
@@ -370,9 +371,44 @@ test('popup: « and » step between versions', async () => {
     buttons.map(b => [b.textContent, b.disabled]),
     [
       ['«', false],
+      ['git am', true],
       ['»', true],
     ],
   );
+});
+
+test('popup: git am copies the command that downloads and applies the series', async () => {
+  const copied = [];
+  const mails = mailbox();
+  // A Message-ID a shell would take apart
+  const odd = "p2'!*(x)@x";
+  for (const m of mails) {
+    if (m.headerMessageId === 'p2@x') m.headerMessageId = odd;
+    m.references = m.references?.map(id => (id === 'p2@x' ? odd : id));
+  }
+  const { fake, window } = await popup('p1@x', {}, mails);
+  Object.defineProperty(window.navigator, 'clipboard', {
+    value: { writeText: async text => copied.push(text) },
+  });
+  const am = [...window.document.querySelectorAll('#bar button')].find(
+    b => b.textContent === 'git am',
+  );
+  const command =
+    'curl -sfL --fail-early -A patch-series https://lore.kernel.org/r/p1@x/raw ' +
+    'https://lore.kernel.org/r/p2%27%21%2A%28x%29@x/raw' +
+    ' > series.mbox && git am --patch-format=mboxrd series.mbox';
+  assert.equal(am.title, command);
+  am.click();
+  await settle();
+  eq(copied, [command]);
+  assert.equal(am.textContent, 'Copied');
+});
+
+test('popup: git am is disabled while a patch is missing', async () => {
+  const { buttons } = await popup('q1@x');
+  const am = buttons.find(b => b.textContent === 'git am');
+  assert.ok(am.disabled);
+  assert.equal(am.title, 'Missing: 2');
 });
 
 test('popup: a click opens the message, in the mail tab or a new tab', async () => {

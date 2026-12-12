@@ -6,9 +6,13 @@ function show(text) {
 
 const nameOf = author => author.replace(/\s*<[^>]*>\s*$/, '').replace(/^"|"$/g, '') || author;
 
-// Quote the Message-ID ('#', '?', '%'...) but keep '@', as b4 does
+// Quote the Message-ID ('#', '?', '%'...) but keep '@', as b4 does; quote
+// "!'()*" too, so that the URL needs no quoting in a shell
 const loreUrl = msgid =>
-  `https://lore.kernel.org/r/${encodeURIComponent(msgid).replace(/%40/g, '@')}`;
+  'https://lore.kernel.org/r/' +
+  encodeURIComponent(msgid)
+    .replace(/%40/g, '@')
+    .replace(/[!'()*]/g, c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
 
 // The date of a reply, "1/2/2026, 3:04 PM": the seconds only when set, and
 // the clock of the settings ('h23', 'h12') or of the language
@@ -22,6 +26,14 @@ const dateText = (date, { showSeconds, clock }) =>
     ...(showSeconds && { second: '2-digit' }),
     ...(clock && clock !== 'system' && { hourCycle: clock }),
   });
+
+// The command that downloads the patches from lore, in patch order, as an
+// mbox (lore serves each as mboxrd) and applies them. lore refuses the
+// User-Agent of curl.
+const amCommand = patches =>
+  'curl -sfL --fail-early -A patch-series ' +
+  patches.map(p => `${loreUrl(p.msg.headerMessageId)}/raw`).join(' ') +
+  ' > series.mbox && git am --patch-format=mboxrd series.mbox';
 
 const openLore = msgid => messenger.windows.openDefaultBrowser(loreUrl(msgid));
 
@@ -75,20 +87,29 @@ async function main() {
   const [versions] = await Promise.all([findVersions(series), loadReplies(series)]);
 
   const bar = document.getElementById('bar');
-  // « previous version (left), next version » (right)
-  if (versions.length) {
-    const date = new Date(patches[0].msg.date);
-    const older = versions.filter(v => new Date(v.date) < date);
-    const newer = versions.filter(v => new Date(v.date) > date);
-    const nav = (text, v) => {
-      const b = button(bar, text, v ? v.subject : 'No other version', () =>
-        openMessage(tab, v.id).then(() => window.close()),
-      );
-      b.disabled = !v;
-    };
-    nav('«', older[older.length - 1]);
-    nav('»', newer[0]);
-  }
+  // « previous version (left), git am (middle), next version » (right)
+  const date = new Date(patches[0].msg.date);
+  const older = versions.filter(v => new Date(v.date) < date);
+  const newer = versions.filter(v => new Date(v.date) > date);
+  const nav = (text, v) => {
+    if (!versions.length) return;
+    const b = button(bar, text, v ? v.subject : 'No other version', () =>
+      openMessage(tab, v.id).then(() => window.close()),
+    );
+    b.disabled = !v;
+  };
+  nav('«', older[older.length - 1]);
+  // The command that applies the series, for the clipboard: not with a
+  // patch missing
+  const command = amCommand(patches.filter(p => p.n > 0));
+  const copy = button(
+    bar,
+    'git am',
+    missing.length ? `Missing: ${missing.join(', ')}` : command,
+    () => navigator.clipboard.writeText(command).then(() => (copy.textContent = 'Copied')),
+  );
+  copy.disabled = missing.length > 0;
+  nav('»', newer[0]);
 
   const ol = document.getElementById('list');
   const row = (msg, text, cls, depth) => {
