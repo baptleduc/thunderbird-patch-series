@@ -54,10 +54,12 @@ function lineClasses() {
   };
 }
 
-const DIFF_DEFAULTS = { diffTheme: 'auto' };
+const DIFF_DEFAULTS = { diffTheme: 'auto', tabSize: 8 };
 
-function colorDiff(doc, pre, { diffTheme }) {
+function colorDiff(doc, pre, { diffTheme, tabSize }) {
   if (diffTheme === 'none') return;
+  // An emptied field is stored as ""
+  pre.style.tabSize = Number(tabSize) || 8;
   const style = doc.createElement('style');
   style.textContent =
     diffTheme === 'auto'

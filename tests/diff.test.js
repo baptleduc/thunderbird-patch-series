@@ -112,3 +112,14 @@ test('diff: a chosen theme, or none', async () => {
   assert.equal(none.querySelector('style'), null);
   assert.equal(none.querySelector('pre').children.length, 0);
 });
+
+test('diff: the width of tabs', async () => {
+  for (const [tabSize, width] of [
+    [undefined, '8'],
+    ['4', '4'],
+    ['', '8'],
+  ]) {
+    const doc = await display(PATCH, { tabSize });
+    assert.equal(doc.querySelector('pre').style.tabSize, width);
+  }
+});

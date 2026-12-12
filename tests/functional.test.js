@@ -554,3 +554,14 @@ test('background: the diff script is registered once', async () => {
   eq(fake.registered, [{ id: 'diff', js: ['diff.js'] }]);
   eq(errors, []);
 });
+
+test('options: the width of tabs is saved', async () => {
+  const fake = fakeMessenger([]);
+  const window = await openPage('options.html', fake.messenger);
+  const tabSize = window.document.getElementById('tabSize');
+  assert.equal(tabSize.value, '8');
+  tabSize.value = '4';
+  tabSize.dispatchEvent(new window.Event('change'));
+  await settle();
+  assert.equal(fake.store.tabSize, '4');
+});
