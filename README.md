@@ -14,7 +14,8 @@ patch series.
 > Expect rough edges, and report them.
 
 Open any message of a series (cover letter, patch or reply) and click
-**Patch series** in the message header toolbar.
+**Patch series** in the message header toolbar. Drag the corner of the popup
+to resize it: it opens at that size the next time.
 
 ![Patch series in Thunderbird: the series in patch order, with its replies and reviews](docs/demo.gif)
 

@@ -10,8 +10,12 @@ const { loadScripts, plain } = require('./fake');
 // popup.js runs main() when loaded: give it a page where nothing is displayed
 const statusEl = {};
 const ctx = loadScripts(['series.js', 'popup.js'], {
-  document: { getElementById: () => statusEl },
+  document: { getElementById: () => statusEl, body: {} },
+  MutationObserver: class {
+    observe() {}
+  },
   messenger: {
+    storage: { local: { get: async () => ({}) } },
     tabs: { query: async () => [{ id: 1 }] },
     messageDisplay: { getDisplayedMessages: async () => ({ id: null, messages: [] }) },
   },

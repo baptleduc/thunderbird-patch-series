@@ -234,6 +234,27 @@ class Thunderbird(unittest.TestCase):
         self.start()
         self.assertDiffColored()
 
+    def test_popup_follows_its_grip_and_reopens_at_that_size(self):
+        # What the grip of the corner does: the size in the style of the body
+        sizes = self.js("""
+            await open('b2@example.org');
+            await popup(`Object.assign(content.document.body.style,
+                                       { width: '700px', height: '300px' })`);
+            const browser = document.querySelector('.webextension-popup-browser');
+            const box = () => browser.getBoundingClientRect();
+            await until(() => Math.round(box().width) === 700, 'popup resized');
+            const size = [Math.round(box().width), Math.round(box().height)];
+            // The size is saved once the drag stops
+            await sleep(500);
+            browser.closest('panel').hidePopup();
+            await until(() => !document.querySelector('.webextension-popup-browser'),
+                        'popup closed');
+            // The grip is on the body only if the body scrolls, not the page
+            return [size, await popup(`const b = content.document.body;
+              return [b.style.cssText, b.scrollTopMax > 0,
+                      content.document.documentElement.scrollTopMax]`)];""")
+        self.assertEqual(sizes, [[700, 300], ['width: 700px; height: 300px;', True, 0]])
+
     def test_keyboard_next_and_previous_patch(self):
         # WebDriver key codes
         alt, shift, down, up = '\ue00a', '\ue008', '\ue015', '\ue013'

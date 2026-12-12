@@ -161,4 +161,20 @@ async function main() {
   }
 }
 
+// The size the popup was last dragged to by the grip of its corner, which
+// writes it in the style of the body at each move: saved once the drag stops
+messenger.storage.local.get({ popupSize: null }).then(({ popupSize }) => {
+  const { style } = document.body;
+  if (popupSize) Object.assign(style, popupSize);
+  let saving;
+  new MutationObserver(() => {
+    clearTimeout(saving);
+    saving = setTimeout(
+      () =>
+        messenger.storage.local.set({ popupSize: { width: style.width, height: style.height } }),
+      250,
+    );
+  }).observe(document.body, { attributeFilter: ['style'] });
+});
+
 main().catch(e => show(`Error: ${e.message}`));

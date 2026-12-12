@@ -565,3 +565,27 @@ test('options: the width of tabs is saved', async () => {
   await settle();
   assert.equal(fake.store.tabSize, '4');
 });
+
+test('popup: opens at the size it was dragged to', async () => {
+  const { fake, window } = await popup('p1@x');
+  const { style } = window.document.body;
+  const { local } = fake.messenger.storage;
+  const { set } = local;
+  let writes = 0;
+  local.set = values => (writes++, set(values));
+  // Filling the list is not a resize
+  assert.equal(fake.store.popupSize, undefined);
+  // A drag moves the corner many times: the size is saved once, at its end
+  for (const width of [600, 650, 700]) {
+    style.width = `${width}px`;
+    style.height = '400px';
+    await settle();
+  }
+  await new Promise(r => setTimeout(r, 300));
+  eq(fake.store.popupSize, { width: '700px', height: '400px' });
+  assert.equal(writes, 1);
+
+  const again = await popup('p1@x', { settings: { popupSize: fake.store.popupSize } });
+  assert.equal(again.window.document.body.style.width, '700px');
+  assert.equal(again.window.document.body.style.height, '400px');
+});
