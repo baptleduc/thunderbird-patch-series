@@ -23,17 +23,17 @@ from Xlib.ext import xtest
 from thunderbird import profile
 
 OUT = Path('docs/demo.gif')
-W, H = 1100, 760
+W, H = 1100, 860
 DPY = ':77'
 # The toolbar of the message header, where the "Patch series" button is
-BAR = H - 355
+BAR = H - 455
 ROW = lambda i: 136 + 28 * i  # noqa: E731, row i of the message list
 
 LAYOUT = {
     'messengerWindow': {'screenX': '0', 'screenY': '0', 'width': str(W),
                         'height': str(H), 'sizemode': 'normal'},
     'folderPaneBox': {'width': '165'},
-    'messagepaneboxwrapper': {'collapsed': 'false', 'height': '349'},
+    'messagepaneboxwrapper': {'collapsed': 'false', 'height': '449'},
     'columns': {'widths': 'subjectCol:432'},
 }
 
@@ -147,7 +147,7 @@ def main():
     run = tmp / 'run'
     run.mkdir(mode=0o700)
     profile(tmp / 'profile', layout=LAYOUT)
-    (tmp / 'sway.conf').write_text('output HEADLESS-1 resolution 1280x800\n')
+    (tmp / 'sway.conf').write_text('output HEADLESS-1 resolution 1280x900\n')
     env = dict(os.environ, XDG_RUNTIME_DIR=str(run), WLR_BACKENDS='headless',
                WLR_RENDERER='pixman', WLR_LIBINPUT_NO_DEVICES='1', TZ='UTC')
     for k in ('WAYLAND_DISPLAY', 'DISPLAY', 'SWAYSOCK'):
