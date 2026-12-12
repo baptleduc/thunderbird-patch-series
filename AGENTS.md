@@ -9,6 +9,8 @@ specific to coding agents, whichever the agent.
 - `src/series.js`: finding a series, its replies and versions. Shared by the
   popup and the background page, loaded as plain scripts (no modules, its
   functions are globals), so it must not touch the DOM.
+- `src/diff.js`: colors the diff of a displayed plain text message, a
+  message display script registered by the background page.
 - `src/popup.html`/`popup.js`, `src/background.js` (keyboard commands),
   `src/options.html`/`options.js`, `src/manifest.json`.
 - `tests/fake.js`: a fake of the Thunderbird `messenger` API over an

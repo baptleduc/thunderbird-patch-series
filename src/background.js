@@ -15,3 +15,14 @@ async function step(name, tab) {
 }
 
 messenger.commands.onCommand.addListener((name, tab) => step(name, tab).catch(console.error));
+
+// Color the diffs of the messages displayed. A registration does not outlive
+// a restart, and Thunderbird starts this event page at startup only when it
+// listens to onStartup: listen, so this runs again. Check first, as an id
+// already registered fails the whole call.
+messenger.runtime.onStartup.addListener(() => {});
+const diffScript = { id: 'diff', js: ['diff.js'] };
+messenger.scripting.messageDisplay
+  .getRegisteredScripts({ ids: [diffScript.id] })
+  .then(s => s.length || messenger.scripting.messageDisplay.registerScripts([diffScript]))
+  .catch(console.error);

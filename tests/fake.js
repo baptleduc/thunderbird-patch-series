@@ -141,6 +141,7 @@ function fakeMessenger(mails, { settings = {}, displayed, tabType = 'mail' } = {
     continued: 0,
   };
   const commandListeners = [];
+  const registered = [];
   const tab = { id: 1, type: tabType };
   const shown = displayed && byHeader(displayed);
 
@@ -231,6 +232,20 @@ function fakeMessenger(mails, { settings = {}, displayed, tabType = 'mail' } = {
         },
       },
     },
+    scripting: {
+      messageDisplay: {
+        async getRegisteredScripts({ ids }) {
+          return registered.filter(s => ids.includes(s.id));
+        },
+        async registerScripts(scripts) {
+          if (scripts.some(s => registered.some(r => r.id === s.id))) throw new Error('id taken');
+          registered.push(...scripts);
+        },
+      },
+    },
+    runtime: {
+      onStartup: { addListener() {} },
+    },
     commands: {
       onCommand: {
         addListener(f) {
@@ -241,7 +256,18 @@ function fakeMessenger(mails, { settings = {}, displayed, tabType = 'mail' } = {
   };
   const idOf = header => byHeader(header).id;
   const headerOf = id => msgs.find(m => m.id === id).headerMessageId;
-  return { messenger, calls, store, session, tab, commandListeners, idOf, headerOf, byHeader };
+  return {
+    messenger,
+    calls,
+    store,
+    session,
+    tab,
+    commandListeners,
+    registered,
+    idOf,
+    headerOf,
+    byHeader,
+  };
 }
 
 // Every promise of the fake resolves at once, so one macrotask is enough for

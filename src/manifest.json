@@ -12,7 +12,7 @@
       "data_collection_permissions": { "required": ["none"] }
     }
   },
-  "permissions": ["messagesRead", "accountsRead", "storage"],
+  "permissions": ["messagesRead", "accountsRead", "storage", "scripting"],
   "background": {
     "scripts": ["series.js", "background.js"]
   },

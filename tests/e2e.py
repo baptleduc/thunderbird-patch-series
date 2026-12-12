@@ -195,6 +195,20 @@ class Thunderbird(unittest.TestCase):
             await shown('b1@example.org');
             return selected();"""), 'b1@example.org')
 
+    def test_diff_is_colored(self):
+        # The script colors the messages shown once the extension has started,
+        # which may be after Marionette: show the message again until then
+        self.assertTrue(self.js("""
+            const span = await until(async () => {
+              const span = pane().querySelector('.pd-addition');
+              if (!span) {
+                await open('b0@example.org');
+                await open('b1@example.org');
+              }
+              return span;
+            }, 'colored diff');
+            return span.textContent.startsWith('+');"""))
+
     def test_keyboard_next_and_previous_patch(self):
         # WebDriver key codes
         alt, shift, down, up = '\ue00a', '\ue008', '\ue015', '\ue013'

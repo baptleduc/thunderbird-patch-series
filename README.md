@@ -18,6 +18,10 @@ Open any message of a series (cover letter, patch or reply) and click
 
 ![Patch series in Thunderbird: the series in patch order, with its replies and reviews](docs/demo.gif)
 
+## Colored diffs
+
+The diff of a plain text patch is colored, light or dark as the system.
+
 ## Keyboard
 
 - `Alt+Shift+Down`: next patch of the series

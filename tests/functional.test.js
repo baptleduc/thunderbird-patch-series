@@ -542,3 +542,15 @@ test('popup: the reply dates use the clock of the settings', async () => {
     new RegExp(`\\b${hour % 12 || 12}\\D00\\b`),
   );
 });
+
+test('background: the diff script is registered once', async () => {
+  const fake = fakeMessenger([]);
+  const errors = [];
+  const globals = { messenger: fake.messenger, console: { error: e => errors.push(e.message) } };
+  loadScripts(['series.js', 'background.js'], globals);
+  await settle();
+  loadScripts(['series.js', 'background.js'], globals);
+  await settle();
+  eq(fake.registered, [{ id: 'diff', js: ['diff.js'] }]);
+  eq(errors, []);
+});
