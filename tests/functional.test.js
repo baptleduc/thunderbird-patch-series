@@ -565,3 +565,26 @@ test('options: the width of tabs is saved', async () => {
   await settle();
   assert.equal(fake.store.tabSize, '4');
 });
+
+test('options: the diff preview follows the theme chosen', async () => {
+  const fake = fakeMessenger([], { settings: { diffTheme: 'dracula' } });
+  const window = await openPage('options.html', fake.messenger);
+  const doc = window.document;
+  const preview = () => doc.getElementById('preview');
+  const styles = () => [...doc.querySelectorAll('head > style')].slice(1);
+  assert.equal(preview().querySelector('.pd-addition').textContent, '+\treturn bar( 1);\n');
+  assert.equal(styles().length, 1);
+  assert.match(styles()[0].textContent, /#282936/);
+
+  const theme = doc.getElementById('diffTheme');
+  theme.value = 'nord';
+  theme.dispatchEvent(new window.Event('change'));
+  assert.equal(styles().length, 1, 'the style of the previous theme is gone');
+  assert.match(styles()[0].textContent, /#2e3440/);
+  assert.equal(preview().querySelectorAll('.pd-addition').length, 1, 'colored once');
+
+  theme.value = 'none';
+  theme.dispatchEvent(new window.Event('change'));
+  assert.equal(styles().length, 0);
+  assert.equal(preview().querySelector('span'), null);
+});
