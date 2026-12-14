@@ -561,7 +561,7 @@ test('options: the width of tabs is saved', async () => {
   const tabSize = window.document.getElementById('tabSize');
   assert.equal(tabSize.value, '8');
   tabSize.value = '4';
-  tabSize.dispatchEvent(new window.Event('change'));
+  tabSize.dispatchEvent(new window.Event('input'));
   await settle();
   assert.equal(fake.store.tabSize, '4');
 });
@@ -572,10 +572,14 @@ test('options: the size of the text is saved and previewed', async () => {
   const textZoom = window.document.getElementById('textZoom');
   const type = async value => {
     textZoom.value = value;
-    textZoom.dispatchEvent(new window.Event('change'));
+    textZoom.dispatchEvent(new window.Event('input'));
     await settle();
   };
   assert.equal(textZoom.value, '');
+  await type('8');
+  assert.equal(fake.store.textZoom, undefined, 'out of its range');
+  await type('75');
+  assert.equal(fake.store.textZoom, '75', 'any number in its range');
   await type('80');
   assert.equal(fake.store.textZoom, '80');
   assert.equal(window.document.getElementById('preview').style.zoom, 0.8);
