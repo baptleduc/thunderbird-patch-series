@@ -566,6 +566,21 @@ test('options: the width of tabs is saved', async () => {
   assert.equal(fake.store.tabSize, '4');
 });
 
+test('options: the size of the text is saved and previewed', async () => {
+  const fake = fakeMessenger([]);
+  const window = await openPage('options.html', fake.messenger);
+  const textZoom = window.document.getElementById('textZoom');
+  const type = async value => {
+    textZoom.value = value;
+    textZoom.dispatchEvent(new window.Event('change'));
+    await settle();
+  };
+  assert.equal(textZoom.value, '');
+  await type('80');
+  assert.equal(fake.store.textZoom, '80');
+  assert.equal(window.document.getElementById('preview').style.zoom, 0.8);
+});
+
 test('options: the diff preview follows the theme chosen', async () => {
   const fake = fakeMessenger([], { settings: { diffTheme: 'dracula' } });
   const window = await openPage('options.html', fake.messenger);

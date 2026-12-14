@@ -41,9 +41,12 @@
       fieldset:has(#preview) {
         display: flow-root;
       }
+      /* Zoomed by the size of the text: scrolls rather than covering the settings */
       #preview {
         float: right;
         width: max-content;
+        max-width: 50%;
+        overflow: auto;
         margin: 0 0 0 12px;
         padding: 6px;
       }
@@ -133,6 +136,11 @@
       <label>
         Width of tabs
         <input type="number" id="tabSize" min="1" max="16" value="8" />
+      </label>
+      <label>
+        Size of the text
+        <input type="number" id="textZoom" min="50" max="300" placeholder="100" />
+        %
       </label>
       <label>
         <input type="checkbox" id="showSpaces" />
