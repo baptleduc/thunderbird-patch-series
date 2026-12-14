@@ -16,7 +16,7 @@ const SAMPLE = `diff --git a/foo.c b/foo.c
 +\treturn bar( 1);
  }
 `;
-function preview() {
+function preview(hovered) {
   const pre = document.createElement('pre');
   pre.id = 'preview';
   pre.textContent = SAMPLE;
@@ -29,8 +29,55 @@ function preview() {
       return [id, f[prop(f)]];
     }),
   );
-  colorDiff(document, pre, settings);
+  colorDiff(document, pre, { ...settings, diffTheme: hovered ?? settings.diffTheme });
+  themeButton.textContent = `${themes.selectedOptions[0]?.text ?? ''} ▾`;
 }
+
+// The list of themes opens under its button, or above when there is more room
+// there; placed before it shows, or it would show first in the middle
+const themes = document.getElementById('diffTheme');
+const themeButton = document.getElementById('themeButton');
+themes.addEventListener('beforetoggle', e => {
+  if (e.newState !== 'open') return;
+  const button = themeButton.getBoundingClientRect();
+  const below = innerHeight - button.bottom;
+  const up = button.top > below;
+  Object.assign(themes.style, {
+    left: `${button.left}px`,
+    top: up ? 'auto' : `${button.bottom}px`,
+    bottom: up ? `${innerHeight - button.top}px` : 'auto',
+    maxHeight: `${up ? button.top : below}px`,
+  });
+});
+// While the list is open, the saved theme: a listbox changes on each arrow key, which
+// previews; a click or Enter picks and saves, Escape or a click outside goes back to it
+let kept;
+themes.ontoggle = e => {
+  if (e.newState === 'open') {
+    kept = themes.value;
+    themes.focus();
+  } else if (kept === undefined) themes.onchange();
+  else {
+    themes.value = kept;
+    kept = undefined;
+    preview();
+  }
+};
+const pick = () => {
+  kept = undefined;
+  themes.hidePopover();
+};
+themes.onclick = e => e.target instanceof HTMLOptionElement && pick();
+// Only Enter is cancelled: the focus goes back to the button, which it would press
+// and open the list again; returning false would cancel the arrow keys too
+themes.onkeydown = e => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  pick();
+};
+// The theme under the mouse is previewed, not saved
+themes.onmouseover = e => e.target instanceof HTMLOptionElement && preview(e.target.value);
+themes.onmouseleave = () => preview();
 
 messenger.storage.local
   .get(Object.fromEntries(fields.map(f => [f.id, f[prop(f)]])))
@@ -41,6 +88,7 @@ messenger.storage.local
 for (const f of fields)
   f.onchange = async () => {
     preview();
+    if (f === themes && kept !== undefined) return;
     await messenger.storage.local.set({ [f.id]: f[prop(f)] });
     saved.style.visibility = 'visible';
     setTimeout(() => {

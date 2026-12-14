@@ -581,10 +581,74 @@ test('options: the diff preview follows the theme chosen', async () => {
   theme.dispatchEvent(new window.Event('change'));
   assert.equal(styles().length, 1, 'the style of the previous theme is gone');
   assert.match(styles()[0].textContent, /#2e3440/);
+  assert.equal(doc.getElementById('themeButton').textContent, 'Nord ▾');
   assert.equal(preview().querySelectorAll('.pd-addition').length, 1, 'colored once');
 
   theme.value = 'none';
   theme.dispatchEvent(new window.Event('change'));
   assert.equal(styles().length, 0);
   assert.equal(preview().querySelector('span'), null);
+});
+
+test('options: a click on a theme closes the list', async () => {
+  const window = await openPage('options.html', fakeMessenger([]).messenger);
+  const themes = window.document.getElementById('diffTheme');
+  let closed = 0;
+  themes.hidePopover = () => closed++;
+  const arrow = new window.KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true });
+  themes.dispatchEvent(arrow);
+  assert.equal(closed, 0);
+  assert.equal(arrow.defaultPrevented, false, 'the arrow keys go through the themes');
+  const enter = new window.KeyboardEvent('keydown', { key: 'Enter', cancelable: true });
+  themes.dispatchEvent(enter);
+  assert.equal(closed, 1);
+  assert.equal(enter.defaultPrevented, true, 'the button does not open the list again');
+  themes.options[3].click();
+  assert.equal(closed, 2);
+});
+
+test('options: the theme under the mouse is previewed, not saved', async () => {
+  const fake = fakeMessenger([]);
+  const window = await openPage('options.html', fake.messenger);
+  const doc = window.document;
+  const css = () =>
+    [...doc.querySelectorAll('head > style')]
+      .slice(1)
+      .map(s => s.textContent)
+      .join();
+  const themes = doc.getElementById('diffTheme');
+  themes
+    .querySelector('option[value=monokai]')
+    .dispatchEvent(new window.MouseEvent('mouseover', { bubbles: true }));
+  assert.match(css(), /#272822/);
+  assert.equal(fake.store.diffTheme, undefined);
+  themes.dispatchEvent(new window.MouseEvent('mouseleave'));
+  assert.doesNotMatch(css(), /#272822/);
+});
+
+test('options: the arrow keys preview a theme, Escape goes back, Enter saves', async () => {
+  const fake = fakeMessenger([]);
+  const window = await openPage('options.html', fake.messenger);
+  const themes = window.document.getElementById('diffTheme');
+  const toggle = newState =>
+    themes.dispatchEvent(Object.assign(new window.Event('toggle'), { newState }));
+  themes.hidePopover = () => toggle('closed');
+  // A listbox changes on each arrow key
+  const arrow = value => {
+    themes.value = value;
+    themes.dispatchEvent(new window.Event('change'));
+  };
+
+  toggle('open');
+  arrow('monokai');
+  await new Promise(setImmediate);
+  assert.equal(fake.store.diffTheme, undefined, 'previewed, not saved');
+  toggle('closed');
+  assert.equal(themes.value, 'auto', 'back to the saved theme');
+
+  toggle('open');
+  arrow('nord');
+  themes.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter' }));
+  await new Promise(setImmediate);
+  assert.equal(fake.store.diffTheme, 'nord');
 });

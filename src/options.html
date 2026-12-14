@@ -37,7 +37,7 @@
         margin: 4px 0 0 24px;
         font-size: 13px;
       }
-      /* Beside the settings, as wide as its diff */
+      /* Beside the settings: the open list of themes, up or down, does not cover it */
       fieldset:has(#preview) {
         display: flow-root;
       }
@@ -46,6 +46,14 @@
         width: max-content;
         margin: 0 0 0 12px;
         padding: 6px;
+      }
+      #diffTheme {
+        margin: 0;
+        position: fixed;
+      }
+      /* An open list has no highlight under the mouse, as a drop-down has */
+      #diffTheme option:hover {
+        background: color-mix(in srgb, SelectedItem 30%, transparent);
       }
       #saved {
         color: #2a7a2a;
@@ -101,7 +109,9 @@
       <pre id="preview"></pre>
       <label>
         Colors
-        <select id="diffTheme">
+        <button type="button" id="themeButton" popovertarget="diffTheme"></button>
+        <!-- Not a drop-down: a pick would close it before the preview is seen -->
+        <select id="diffTheme" size="15" popover>
           <option value="auto" selected>Light or dark, as the system</option>
           <option value="light">Light</option>
           <option value="dark">Dark</option>
