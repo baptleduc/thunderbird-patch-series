@@ -132,6 +132,21 @@ test('diff: the width of tabs', async () => {
   }
 });
 
+test('diff: the size of the text', async () => {
+  // jsdom has no zoom: the property stays as it is set, a number or undefined
+  const zoom = doc => Number(doc.querySelector('pre').style.zoom || 1);
+  for (const [textZoom, z] of [
+    [undefined, 1],
+    ['', 1],
+    ['80', 0.8],
+    ['10', 0.5],
+    ['1000', 3],
+  ])
+    assert.equal(zoom(await display(PATCH, { textZoom })), z);
+  const none = await display(PATCH, { textZoom: '80', diffTheme: 'none' });
+  assert.equal(zoom(none), 0.8, 'without colors too');
+});
+
 test('diff: the marks of white space', async () => {
   const doc = await display(PATCH, { showSpaces: true });
   const marks = s => [...doc.querySelectorAll(s)].map(e => e.textContent);
