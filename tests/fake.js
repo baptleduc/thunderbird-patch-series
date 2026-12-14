@@ -289,7 +289,9 @@ async function openPage(file, messenger) {
   window.close = () => {
     window.closed = true;
   };
-  for (const [, src] of read(file).matchAll(/<script src="([^"]+)"/g)) window.eval(read(src));
+  // As <script> elements: the top-level names of one are seen by the next
+  for (const [, src] of read(file).matchAll(/<script src="([^"]+)"/g))
+    vm.runInContext(read(src), dom.getInternalVMContext(), { filename: src });
   await settle();
   return window;
 }

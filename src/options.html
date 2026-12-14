@@ -37,6 +37,16 @@
         margin: 4px 0 0 24px;
         font-size: 13px;
       }
+      /* Beside the settings, as wide as its diff */
+      fieldset:has(#preview) {
+        display: flow-root;
+      }
+      #preview {
+        float: right;
+        width: max-content;
+        margin: 0 0 0 12px;
+        padding: 6px;
+      }
       #saved {
         color: #2a7a2a;
         visibility: hidden;
@@ -88,6 +98,7 @@
     </fieldset>
     <fieldset>
       <legend>Diffs</legend>
+      <pre id="preview"></pre>
       <label>
         Colors
         <select id="diffTheme">
@@ -119,6 +130,7 @@
       </label>
     </fieldset>
     <span id="saved">Saved</span>
+    <script src="diff.js"></script>
     <script src="options.js"></script>
   </body>
 </html>

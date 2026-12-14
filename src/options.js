@@ -6,13 +6,41 @@ const fields = [...document.querySelectorAll('input[type=checkbox], input[type=n
 const saved = document.getElementById('saved');
 const prop = f => (f.type === 'checkbox' ? 'checked' : 'value');
 
-messenger.storage.local.get(Object.fromEntries(fields.map(f => [f.id, f[prop(f)]]))).then(values =>
-  fields.forEach(f => {
-    f[prop(f)] = values[f.id];
-  }),
-);
+// A diff colored by diff.js as the settings of the page say
+const SAMPLE = `diff --git a/foo.c b/foo.c
+--- a/foo.c
++++ b/foo.c
+@@ -1,3 +1,3 @@ int foo(void)
+ int foo(void)
+-\treturn 0;
++\treturn bar( 1);
+ }
+`;
+function preview() {
+  const pre = document.createElement('pre');
+  pre.id = 'preview';
+  pre.textContent = SAMPLE;
+  document.getElementById('preview').replaceWith(pre);
+  // The style of the previous preview, after the page's own
+  document.querySelector('head > style ~ style')?.remove();
+  const settings = Object.fromEntries(
+    Object.keys(DIFF_DEFAULTS).map(id => {
+      const f = document.getElementById(id);
+      return [id, f[prop(f)]];
+    }),
+  );
+  colorDiff(document, pre, settings);
+}
+
+messenger.storage.local
+  .get(Object.fromEntries(fields.map(f => [f.id, f[prop(f)]])))
+  .then(values => {
+    for (const f of fields) f[prop(f)] = values[f.id];
+    preview();
+  });
 for (const f of fields)
   f.onchange = async () => {
+    preview();
     await messenger.storage.local.set({ [f.id]: f[prop(f)] });
     saved.style.visibility = 'visible';
     setTimeout(() => {
