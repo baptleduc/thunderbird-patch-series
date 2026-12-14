@@ -120,6 +120,9 @@ function inPopup(browser, code) {
     );
   });
 }
+// The browser of the settings, in the Add-ons Manager
+const settings = () =>
+  gTabmail.currentTabInfo.browser?.contentDocument?.querySelector('inline-options-browser browser');
 async function popup(code) {
   aboutMessage().document
     .getElementById('patch-series_etik_com-messageDisplayAction-toolbarbutton').click();
@@ -242,6 +245,58 @@ class Thunderbird(unittest.TestCase):
         for key, msgid in [(down, 'b3'), (up, 'b2'), (up, 'b1'), (up, 'b0')]:
             self.keys(alt, shift, key)
             self.js('await shown(args[0]);', f'{msgid}@example.org')
+
+    def settings(self, code):
+        """Run code in the settings page; its result"""
+        return self.js('return inPopup(settings(), args[0]);', code)
+
+    def open_settings(self):
+        """Open the settings in the Add-ons Manager, once read; the theme shown"""
+        self.js("""
+            await until(() => WebExtensionPolicy.getByID('patch-series@etik.com'), 'extension');
+            openAddonsMgr('addons://detail/patch-series%40etik.com/preferences');
+            const browser = await until(settings, 'settings shown');
+            await until(() => browser.currentURI.spec.startsWith('moz-extension:') &&
+                              !browser.webProgress.isLoadingDocument, 'settings loaded');
+            await until(() => inPopup(browser,
+              'return content.document.getElementById("themeButton").textContent.length > 2'),
+              'settings read');""")
+        return self.settings('return content.document.getElementById("diffTheme").value')
+
+    def open_themes(self):
+        # A click of the mouse focuses the button before it opens the list
+        self.settings('const b = content.document.getElementById("themeButton");'
+                      'b.focus(); b.click()')
+        # The keys go to the focused element of the window, the page's browser
+        self.js("""settings().focus();
+                  await until(() => inPopup(settings(),
+                  'return content.document.activeElement?.id === "diffTheme"'), 'themes open');""")
+
+    def test_settings_theme_saved_on_enter_only(self):
+        # An open list of themes changes on each arrow key: previewed, saved on Enter
+        down, enter, escape = '', '', ''
+        theme = 'return content.document.getElementById("diffTheme").value'
+        close = 'gTabmail.closeTab(gTabmail.currentTabInfo);'
+        self.assertEqual(self.open_settings(), 'auto')
+        self.open_themes()
+        self.keys(down)
+        self.keys(down)
+        self.assertEqual(self.settings(theme), 'dark')
+        self.keys(escape)
+        self.assertEqual(self.settings(theme), 'auto', 'back to the saved theme')
+        self.js(close)
+        self.assertEqual(self.open_settings(), 'auto', 'not saved')
+
+        self.open_themes()
+        self.keys(down)
+        self.keys(enter)
+        # Not opened again by the Enter on its button, where the focus goes back
+        self.js('await sleep(1000);')
+        self.assertFalse(self.settings(
+            'return content.document.getElementById("diffTheme").matches(":popover-open")'))
+        self.js(close)
+        self.assertEqual(self.open_settings(), 'light')
+        self.js(close)
 
 
 if __name__ == '__main__':
