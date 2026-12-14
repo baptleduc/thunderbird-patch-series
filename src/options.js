@@ -85,8 +85,10 @@ messenger.storage.local
     for (const f of fields) f[prop(f)] = values[f.id];
     preview();
   });
+// A number field changes only once left: it saves as it is typed, once in its range
 for (const f of fields)
-  f.onchange = async () => {
+  f[f.type === 'number' ? 'oninput' : 'onchange'] = async () => {
+    if (!f.checkValidity()) return;
     preview();
     if (f === themes && kept !== undefined) return;
     await messenger.storage.local.set({ [f.id]: f[prop(f)] });

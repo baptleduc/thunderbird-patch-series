@@ -298,6 +298,32 @@ class Thunderbird(unittest.TestCase):
         self.assertEqual(self.open_settings(), 'light')
         self.js(close)
 
+    def test_settings_size_of_the_text_under_the_minimum(self):
+        # Zoomed as typed, under the minimum size of the fonts that a font-size keeps
+        width = ('return content.document.getElementById("preview")'
+                 '.getBoundingClientRect().width')
+        minimum = 'font.minimum-size.x-western'
+        self.js('Services.prefs.setIntPref(args[0], 16);', minimum)
+        try:
+            self.open_settings()
+            before = self.settings(width)
+            self.settings('content.document.getElementById("textZoom").focus()')
+            self.js('settings().focus();')
+            for key in '50':
+                self.keys(key)
+            self.assertLess(self.settings(width), before * 0.7)
+            # Zoomed in, it does not cover the settings beside it
+            self.keys('\ue009', 'a')
+            for key in '300':
+                self.keys(key)
+            self.assertLessEqual(self.settings(
+                'const d = content.document;'
+                'return d.getElementById("themeButton").getBoundingClientRect().right -'
+                ' d.getElementById("preview").getBoundingClientRect().left'), 0)
+            self.js('gTabmail.closeTab(gTabmail.currentTabInfo);')
+        finally:
+            self.js('Services.prefs.clearUserPref(args[0]);', minimum)
+
 
 if __name__ == '__main__':
     unittest.main()
