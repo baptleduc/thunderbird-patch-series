@@ -575,7 +575,8 @@ test('options: the size of the text is saved and previewed', async () => {
     textZoom.dispatchEvent(new window.Event('input'));
     await settle();
   };
-  assert.equal(textZoom.value, '');
+  // The arrows of an empty field would step from its minimum, 50
+  assert.equal(textZoom.value, '100');
   await type('8');
   assert.equal(fake.store.textZoom, undefined, 'out of its range');
   await type('75');
@@ -583,6 +584,12 @@ test('options: the size of the text is saved and previewed', async () => {
   await type('80');
   assert.equal(fake.store.textZoom, '80');
   assert.equal(window.document.getElementById('preview').style.zoom, 0.8);
+  await type('');
+  assert.equal(fake.store.textZoom, '80', 'emptied, not saved');
+  textZoom.dispatchEvent(new window.Event('change'));
+  await settle();
+  assert.equal(textZoom.value, '100', 'emptied then left');
+  assert.equal(fake.store.textZoom, '100');
 });
 
 test('options: the diff preview follows the theme chosen', async () => {

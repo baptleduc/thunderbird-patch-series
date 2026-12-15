@@ -97,3 +97,12 @@ for (const f of fields)
       saved.style.visibility = 'hidden';
     }, 1500);
   };
+// An emptied number field is not saved, being required; left empty, it takes its
+// default back, to step from it and not from its minimum
+for (const f of fields)
+  if (f.type === 'number')
+    f.onchange = () => {
+      if (f.value !== '') return;
+      f.value = f.defaultValue;
+      f.oninput();
+    };

@@ -83,15 +83,15 @@ const MARKS = `.pd-space, .pd-tab { position: relative }
 .pd-space::before { content: '·' }
 .pd-tab::before { content: '→' }`;
 
-const DIFF_DEFAULTS = { diffTheme: 'auto', tabSize: 8, showSpaces: false, textZoom: '' };
+const DIFF_DEFAULTS = { diffTheme: 'auto', tabSize: 8, showSpaces: false, textZoom: 100 };
 
 function colorDiff(doc, pre, { diffTheme, tabSize, showSpaces, textZoom }) {
-  // A percentage of the size of Thunderbird, empty for 100; without colors too.
+  // A percentage of the size of Thunderbird; without colors too.
   // Zoomed, as a font-size would not go below the minimum size of the fonts.
   // Kept in the range of the setting, should the storage hold another value
   if (Number(textZoom) > 0) pre.style.zoom = Math.min(Math.max(textZoom, 50), 300) / 100;
   if (diffTheme === 'none') return;
-  // An emptied field is stored as ""
+  // Should the storage hold another value
   pre.style.tabSize = Number(tabSize) || 8;
   const style = doc.createElement('style');
   // A theme of highlight.js colors the whole message, as its background

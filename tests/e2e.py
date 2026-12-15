@@ -309,6 +309,19 @@ class Thunderbird(unittest.TestCase):
             before = self.settings(width)
             self.settings('content.document.getElementById("textZoom").focus()')
             self.js('settings().focus();')
+            # The arrows step from the 100 shown, not from the minimum of the field
+            self.keys('\ue013')
+            self.assertEqual(self.settings(
+                'return content.document.getElementById("textZoom").value'), '101')
+            # Emptied then left, it takes 100 back and the arrows step from it again
+            self.keys('\ue009', 'a')
+            self.keys('\ue003')
+            self.keys('\ue004')
+            self.settings('content.document.getElementById("textZoom").focus()')
+            self.keys('\ue013')
+            self.assertEqual(self.settings(
+                'return content.document.getElementById("textZoom").value'), '101')
+            self.keys('\ue009', 'a')
             for key in '50':
                 self.keys(key)
             self.assertLess(self.settings(width), before * 0.7)
