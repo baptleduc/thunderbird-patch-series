@@ -122,6 +122,7 @@ async function main() {
       openLore(msg.headerMessageId);
     };
     li.appendChild(link);
+    li.tabIndex = 0;
     li.onclick = async () => {
       await openMessage(tab, msg.id);
       window.close();
@@ -167,6 +168,18 @@ async function main() {
     };
     tree(p.msg.headerMessageId, 1);
   }
+
+  // From the keyboard: the arrows move between the messages, Enter opens one
+  const rows = [...ol.querySelectorAll('li[tabindex]')];
+  document.onkeydown = e => {
+    const i = rows.indexOf(document.activeElement);
+    if (e.key === 'Enter' && i >= 0) return rows[i].click();
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    rows[Math.min(Math.max(i + step, 0), rows.length - 1)].focus();
+  };
+  ol.querySelector('.current')?.focus();
 }
 
 main().catch(e => show(`Error: ${e.message}`));
