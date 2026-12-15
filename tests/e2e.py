@@ -206,6 +206,7 @@ class Thunderbird(unittest.TestCase):
         ])
         self.assertIn('R-b: Carol Diaz', text)
         self.assertIn('A-b: Bob Keller (whole series)', text)
+        self.assertIn('· 3/3 reviewed', text)
 
     def test_popup_opens_the_patch_clicked(self):
         self.assertEqual(self.js("""

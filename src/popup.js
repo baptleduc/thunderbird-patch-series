@@ -74,6 +74,14 @@ async function main() {
 
   const [versions] = await Promise.all([findVersions(series), loadReplies(series)]);
 
+  // "· 1/2 reviewed": the patches with a Reviewed-by or an Acked-by, all of
+  // them with one on the cover
+  const reviewed = p => p.tags.some(t => t.type !== 'T-b');
+  const done = patches.some(p => p.n === 0 && reviewed(p))
+    ? total
+    : patches.filter(p => p.n > 0 && reviewed(p)).length;
+  lore.before(`· ${done}/${total} reviewed `);
+
   const bar = document.getElementById('bar');
   // « previous version (left), next version » (right)
   if (versions.length) {
