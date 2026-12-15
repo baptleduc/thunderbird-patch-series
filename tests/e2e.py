@@ -246,6 +246,17 @@ class Thunderbird(unittest.TestCase):
             self.keys(alt, shift, key)
             self.js('await shown(args[0]);', f'{msgid}@example.org')
 
+    def test_keyboard_shows_the_series(self):
+        alt, shift = '\ue00a', '\ue008'
+        self.js("await open('b2@example.org');")
+        self.keys(alt, shift, 'p')
+        self.assertIn('[PATCH v3 1/3]', self.js("""
+            const browser = await until(() => document.querySelector('.webextension-popup-browser'),
+                                        'popup');
+            return until(() => inPopup(browser, 'return content.document.body.innerText')
+                           .then(t => t.includes('[PATCH') && t), 'popup filled');"""))
+        self.keys('\ue00c')
+
     def settings(self, code):
         """Run code in the settings page; its result"""
         return self.js('return inPopup(settings(), args[0]);', code)

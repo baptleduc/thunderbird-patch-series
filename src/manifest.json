@@ -17,6 +17,12 @@
     "scripts": ["series.js", "background.js"]
   },
   "commands": {
+    "_execute_message_display_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+P"
+      },
+      "description": "Show the series"
+    },
     "next-patch": {
       "suggested_key": {
         "default": "Alt+Shift+Down"

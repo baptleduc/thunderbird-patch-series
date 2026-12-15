@@ -28,6 +28,7 @@ can show the spaces and tabs of the added and removed lines.
 
 ## Keyboard
 
+- `Alt+Shift+P`: show the series
 - `Alt+Shift+Down`: next patch of the series
 - `Alt+Shift+Up`: previous patch
 
