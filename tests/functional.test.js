@@ -406,6 +406,24 @@ test('popup: a click opens the message, in the mail tab or a new tab', async () 
   eq(fake.calls.opened, [fake.idOf('c1@x')]);
 });
 
+test('popup: the arrows move between the messages, Enter opens one', async () => {
+  const { doc, rows, fake, window } = await popup('p1@x');
+  const messages = rows.filter(li => !li.classList.contains('tags'));
+  const press = key =>
+    doc.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true }));
+  const i = messages.findIndex(li => li.classList.contains('current'));
+  assert.equal(doc.activeElement, messages[i], 'starts on the message displayed');
+  press('ArrowUp');
+  assert.equal(doc.activeElement, messages[i - 1]);
+  press('ArrowDown');
+  press('ArrowDown');
+  assert.equal(doc.activeElement, messages[i + 1], 'the tags are skipped');
+  press('Enter');
+  await settle();
+  eq(fake.calls.selected, [fake.idOf('r1@x')]);
+  assert.ok(window.closed);
+});
+
 test('popup: 🔗 opens lore in the browser, not the message', async () => {
   const { doc, rows, fake } = await popup('p1@x');
   doc.querySelector('#status a').click();

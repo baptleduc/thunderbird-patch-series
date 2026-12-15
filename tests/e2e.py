@@ -216,6 +216,15 @@ class Thunderbird(unittest.TestCase):
             await shown('b1@example.org');
             return selected();"""), 'b1@example.org')
 
+    def test_popup_has_the_focus_on_the_message_displayed(self):
+        # Ready for the arrows and Enter, which the functional tests check: the
+        # keys of Marionette, sent to the main window, do not reach the popup
+        self.assertEqual(self.js("""
+            await open('b2@example.org');
+            return popup(`const d = content.document;
+              return [d.hasFocus(), d.activeElement.classList.contains('current')]`);"""),
+            [True, True])
+
     def assertDiffColored(self):
         # The script colors the messages shown once the extension has started,
         # which may be after Marionette: show the message again until then
