@@ -323,7 +323,7 @@ async function popup(displayed, opts) {
 
 test('popup: the series, its replies and tags', async () => {
   const { status, labels, rows } = await popup('r1@x');
-  assert.equal(status, '3 messages 🔗');
+  assert.equal(status, '3 messages · 2/2 reviewed 🔗', 'acked on the cover');
   eq(
     labels.map(l => l.replace(/ · .*/, '')),
     [
@@ -348,7 +348,25 @@ test('popup: the series, its replies and tags', async () => {
 
 test('popup: the missing patches of a series', async () => {
   const { status } = await popup('q1@x');
-  assert.equal(status, '2 messages (missing: 2) 🔗');
+  assert.equal(status, '2 messages (missing: 2) · 0/2 reviewed 🔗');
+});
+
+test('popup: the patches reviewed, a Tested-by is not a review', async () => {
+  const mails = mailbox().filter(m => !m.body?.startsWith('Acked-by'));
+  mails.push({
+    headerMessageId: 't2@x',
+    subject: 'Re: [PATCH 2/2] foo: add bar',
+    author: 'Tom <tom@example.com>',
+    date: '2026-01-01T16:00:00Z',
+    references: ['c1@x', 'p2@x'],
+    body: 'Tested-by: Tom <tom@example.com>\n',
+  });
+  const fake = fakeMessenger(mails, { displayed: 'p1@x' });
+  const window = await openPage('popup.html', fake.messenger);
+  assert.equal(
+    window.document.getElementById('status').textContent,
+    '3 messages · 1/2 reviewed 🔗',
+  );
 });
 
 test('popup: « and » step between versions', async () => {
