@@ -271,6 +271,11 @@ class Thunderbird(unittest.TestCase):
         """Run code in the settings page; its result"""
         return self.js('return inPopup(settings(), args[0]);', code)
 
+    def until_settings(self, code, what):
+        """Wait for code in the settings page to be true: the page handles the keys
+        sent after Marionette returns"""
+        self.js('await until(() => inPopup(settings(), args[0]), args[1]);', code, what)
+
     def open_settings(self):
         """Open the settings in the Add-ons Manager, once read; the theme shown"""
         self.js("""
@@ -323,6 +328,9 @@ class Thunderbird(unittest.TestCase):
         # Zoomed as typed, under the minimum size of the fonts that a font-size keeps
         width = ('return content.document.getElementById("preview")'
                  '.getBoundingClientRect().width')
+        zoom = 'return content.document.getElementById("textZoom").value'
+        left = ('return content.document.activeElement.id !== "textZoom" && '
+                'content.document.getElementById("textZoom").value')
         minimum = 'font.minimum-size.x-western'
         self.js('Services.prefs.setIntPref(args[0], 16);', minimum)
         try:
@@ -332,28 +340,27 @@ class Thunderbird(unittest.TestCase):
             self.js('settings().focus();')
             # The arrows step from the 100 shown, not from the minimum of the field
             self.keys('\ue013')
-            self.assertEqual(self.settings(
-                'return content.document.getElementById("textZoom").value'), '101')
+            self.until_settings(f'{zoom} === "101"', 'stepped to 101')
             # Emptied then left, it takes 100 back and the arrows step from it again
             self.keys('\ue009', 'a')
             self.keys('\ue003')
             self.keys('\ue004')
+            self.until_settings(f'{left} === "100"', 'left with 100')
             self.settings('content.document.getElementById("textZoom").focus()')
             self.keys('\ue013')
-            self.assertEqual(self.settings(
-                'return content.document.getElementById("textZoom").value'), '101')
+            self.until_settings(f'{zoom} === "101"', 'stepped to 101 again')
             self.keys('\ue009', 'a')
             for key in '50':
                 self.keys(key)
-            self.assertLess(self.settings(width), before * 0.7)
+            self.until_settings(f'{width} < {before * 0.7}', 'zoomed out')
             # Zoomed in, it does not cover the settings beside it
             self.keys('\ue009', 'a')
             for key in '300':
                 self.keys(key)
-            self.assertLessEqual(self.settings(
+            self.until_settings(
                 'const d = content.document;'
-                'return d.getElementById("themeButton").getBoundingClientRect().right -'
-                ' d.getElementById("preview").getBoundingClientRect().left'), 0)
+                'return d.getElementById("themeButton").getBoundingClientRect().right <='
+                ' d.getElementById("preview").getBoundingClientRect().left', 'beside the settings')
             self.js('gTabmail.closeTab(gTabmail.currentTabInfo);')
         finally:
             self.js('Services.prefs.clearUserPref(args[0]);', minimum)
