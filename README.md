@@ -32,7 +32,9 @@ can show the spaces and tabs of the added and removed lines.
 - `Alt+Shift+Down`: next patch of the series
 - `Alt+Shift+Up`: previous patch
 
-Change them in Settings > Add-ons > ⚙ > Manage Extension Shortcuts.
+In the popup, `Up` and `Down` move between the messages and `Enter` opens one.
+
+Change the shortcuts in Settings > Add-ons > ⚙ > Manage Extension Shortcuts.
 
 ## Build
 
