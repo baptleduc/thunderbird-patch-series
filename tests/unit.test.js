@@ -75,6 +75,15 @@ test('reviewTags skips quoted tags and other trailers', () => {
   assert.deepEqual(plain(reviewTags(text)), []);
 });
 
+test('reviewTags reads a line of thousands of spaces at once', () => {
+  // An address never closed: a regex taking the name and address apart
+  // backtracked on it for seconds
+  const name = `a${' \t'.repeat(1000)}<b`;
+  const start = performance.now();
+  assert.deepEqual(plain(reviewTags(`Reviewed-by: ${name}`)), [{ type: 'R-b', name }]);
+  assert.ok(performance.now() - start < 100);
+});
+
 test('loreUrl quotes the Message-ID but keeps @', () => {
   assert.equal(
     loreUrl('20260101.1234-1-ann@example.com'),
