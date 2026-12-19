@@ -111,7 +111,8 @@ async function fetchFull(msgs) {
       };
       walk(full);
       return (fresh[keys[i]] = {
-        parents: (raw.match(/<[^>]+>/g) || []).map(id => id.slice(1, -1)),
+        // No '<' inside: a '<' never closed backtracked to the end of the header
+        parents: (raw.match(/<[^<>]+>/g) || []).map(id => id.slice(1, -1)),
         tags: reviewTags(text.join('\n')),
       });
     }),

@@ -176,6 +176,8 @@ function fakeMessenger(mails, { settings = {}, displayed, tabType = 'mail' } = {
         if (m.references) headers.references = [m.references.map(r => `<${r}>`).join(' ')];
         if (m.inReplyTo || m.references)
           headers['in-reply-to'] = [`<${m.inReplyTo || m.references.at(-1)}>`];
+        // Headers as sent, malformed ones included
+        Object.assign(headers, m.headers);
         return {
           headers,
           contentType: 'multipart/alternative',
