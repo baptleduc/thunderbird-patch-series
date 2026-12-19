@@ -241,10 +241,14 @@ async function findSeries(sel) {
 
   // The subject may come without "Re: ", so a reply can look like its patch.
   // The patch is the first message of its number (it is sent before any
-  // reply to it); the replies are placed by loadReplies.
+  // reply to it); the replies are placed by loadReplies. Patch 0 is the
+  // cover letter: the root, or what the patches are sent in reply to when
+  // it is a reply itself. An ack on one not at hand is a reply.
+  const covers = new Set(found.flatMap((m, i) => (patchNum(m.subject) > 0 ? full[i].parents : [])));
   const byNum = new Map();
   for (const m of candidates) {
     const n = patchNum(m.subject);
+    if (n === 0 && m.headerMessageId !== root && !covers.has(m.headerMessageId)) continue;
     const prev = byNum.get(n);
     if (!prev || new Date(m.date) < new Date(prev.msg.date))
       byNum.set(n, { msg: m, n, total: +(patchPrefix(m.subject).total || 1) });

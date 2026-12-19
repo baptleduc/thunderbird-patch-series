@@ -74,8 +74,20 @@ test('series: from a reply whose oldest parent is not in the folder, or with onl
 test('series: from a reply whose cover letter is not in the folder', async () => {
   // The patches Cc'd to the maintainer, the cover letter only to the list
   const mails = mailbox().filter(m => m.headerMessageId !== 'c1@x');
+  // The ack on the cover letter is not taken for it
   const { s } = await series('r1@x', {}, mails);
-  eq(ids(s.patches.filter(p => p.n).map(p => p.msg)), ['p1@x', 'p2@x']);
+  eq(ids(s.patches.map(p => p.msg)), ['p1@x', 'p2@x']);
+});
+
+test('series: a cover letter sent in reply to a message not in the folder', async () => {
+  // v2 sent in reply to the v1 cover letter, archived
+  const mails = mailbox().filter(m => m.headerMessageId !== 'c1@x');
+  for (const m of mails.filter(m => ['c2@x', 'q1@x'].includes(m.headerMessageId)))
+    m.references = ['c1@x', ...(m.references || [])];
+  for (const from of ['c2@x', 'q1@x']) {
+    const { s } = await series(from, {}, mails);
+    eq(ids(s.patches.map(p => p.msg)), ['c2@x', 'q1@x'], from);
+  }
 });
 
 test('series: an In-Reply-To of thousands of "<" read at once', async () => {
