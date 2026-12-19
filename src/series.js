@@ -161,6 +161,9 @@ async function findSeries(sel) {
         ? { author: rootMsg.author, fromDate }
         : { fromDate, toDate: new Date(base + 86400e3) },
   );
+  // The displayed message is in the series even when its clock is further
+  // behind: add it rather than widen the search to its date
+  if (!all.some(m => m.headerMessageId === sel.headerMessageId)) all.push(sel);
   const sent = m =>
     rootMsg
       ? m.author.toLowerCase().includes(rootMsg.author.toLowerCase())
