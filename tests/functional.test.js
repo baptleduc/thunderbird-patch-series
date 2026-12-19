@@ -76,6 +76,16 @@ test('series: from a reply whose cover letter is not in the folder', async () =>
   eq(ids(s.patches.filter(p => p.n).map(p => p.msg)), ['p1@x', 'p2@x']);
 });
 
+test('series: an In-Reply-To of thousands of "<" read at once', async () => {
+  // Never closed: a regex for the Message-IDs backtracked on it for seconds
+  const mails = mailbox();
+  mails.find(m => m.headerMessageId === 'r1@x').headers = { 'in-reply-to': ['<'.repeat(100000)] };
+  const start = performance.now();
+  const { s } = await series('r1@x', {}, mails);
+  assert.ok(performance.now() - start < 1000);
+  eq(ids(s.patches.map(p => p.msg)), ['c1@x', 'p1@x', 'p2@x']);
+});
+
 test('series: a cover letter with a mistyped subject is still the root', async () => {
   const mails = mailbox();
   mails.find(m => m.headerMessageId === 'c1@x').subject = '[PATCH] 0/2] foo: add bar';
