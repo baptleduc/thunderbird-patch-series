@@ -36,6 +36,14 @@ test('series: the patches in patch order, from any message of the series', async
   }
 });
 
+test('series: the displayed patch, dated hours before its cover letter', async () => {
+  // A clock 2 hours behind: more than the hour of skew the search allows
+  const mails = mailbox();
+  mails.find(m => m.headerMessageId === 'p2@x').date = '2026-01-01T08:00:00Z';
+  const { s } = await series('p2@x', {}, mails);
+  eq(ids(s.patches.map(p => p.msg)), ['c1@x', 'p1@x', 'p2@x']);
+});
+
 test('series: a cover letter with a mistyped subject is still the root', async () => {
   const mails = mailbox();
   mails.find(m => m.headerMessageId === 'c1@x').subject = '[PATCH] 0/2] foo: add bar';
