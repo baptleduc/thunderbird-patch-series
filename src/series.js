@@ -129,6 +129,10 @@ async function fetchFull(msgs) {
   return result;
 }
 
+// How far a sender's clock may be behind: a whole day, for a time zone set
+// wrong. No patch of a series is dated before its root by more.
+const SKEW = 86400e3;
+
 // Search the folder of the displayed message, or all folders when the
 // setting says so. A message filed in several folders (the list and Sent)
 // is kept once.
@@ -202,14 +206,14 @@ async function findSeries(sel) {
   const key = want || (rootMsg && seriesKey(rootMsg.subject));
 
   // The API cannot search by References, so first narrow the search, from
-  // the root on: no patch is sent before its cover letter (1h of clock
-  // skew). Each search reads the whole folder, so search once for the
+  // the root on: no patch is sent before its cover letter, give or take
+  // SKEW. Each search reads the whole folder, so search once for the
   // patches and their replies, kept for loadReplies: in a numbered series,
   // their subjects all have "/<total>]" ("[PATCH v3 05/41]"). Else search
   // the messages of the root's sender. The patches are those of that sender
   // with the series key; when the root is not in the searched folders, its
   // sender is unknown: those of a 1-day window around the displayed message.
-  const fromDate = new Date(base - 3600e3);
+  const fromDate = new Date(base - SKEW);
   const tail = key && `/${key.split('/').pop()}]`;
   const numbered = tail && (want ? sel : rootMsg).subject.includes(tail);
   const all = await query(
@@ -261,7 +265,7 @@ async function loadReplies(series) {
     series.all ||
     (await query(series, {
       subject: series.patches[0].msg.subject,
-      fromDate: new Date(series.base - 3600e3),
+      fromDate: new Date(series.base - SKEW),
     }));
   const lower = all.map(r => r.subject.toLowerCase());
   const found = series.patches.map((p, i) =>

@@ -36,12 +36,14 @@ test('series: the patches in patch order, from any message of the series', async
   }
 });
 
-test('series: the displayed patch, dated hours before its cover letter', async () => {
-  // A clock 2 hours behind: more than the hour of skew the search allows
+test('series: a patch dated hours before its cover letter, from any message', async () => {
+  // A time zone set wrong: the clock 12 hours behind
   const mails = mailbox();
-  mails.find(m => m.headerMessageId === 'p2@x').date = '2026-01-01T08:00:00Z';
-  const { s } = await series('p2@x', {}, mails);
-  eq(ids(s.patches.map(p => p.msg)), ['c1@x', 'p1@x', 'p2@x']);
+  mails.find(m => m.headerMessageId === 'p2@x').date = '2025-12-31T22:00:00Z';
+  for (const from of ['c1@x', 'p1@x', 'p2@x', 'r1@x']) {
+    const { s } = await series(from, {}, mails);
+    eq(ids(s.patches.map(p => p.msg)), ['c1@x', 'p1@x', 'p2@x'], from);
+  }
 });
 
 test('series: from a reply whose oldest parent is not in the folder, or with only In-Reply-To', async () => {
