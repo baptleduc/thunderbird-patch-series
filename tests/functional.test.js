@@ -346,6 +346,23 @@ test('popup: the series, its replies and tags', async () => {
   assert.match(rows[8].className, /unread/);
 });
 
+test('popup: a mistyped total lists the first 10 patches missing', async () => {
+  const mails = [
+    {
+      headerMessageId: 'h1@x',
+      subject: '[PATCH 1/1000000] foo: add bar',
+      author: 'Ann <ann@example.com>',
+      date: '2026-01-01T10:00:00Z',
+    },
+  ];
+  const fake = fakeMessenger(mails, { displayed: 'h1@x' });
+  const window = await openPage('popup.html', fake.messenger);
+  assert.equal(
+    window.document.getElementById('status').textContent,
+    '1 message (missing: 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 and 999989 more) · 0/1000000 reviewed 🔗',
+  );
+});
+
 test('popup: the missing patches of a series', async () => {
   const { status } = await popup('q1@x');
   assert.equal(status, '2 messages (missing: 2) · 0/2 reviewed 🔗');
