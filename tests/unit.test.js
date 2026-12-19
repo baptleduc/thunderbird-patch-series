@@ -105,6 +105,15 @@ test('nameOf keeps the name of an author', () => {
   assert.equal(nameOf('"Doe, Jane" <jane@example.com>'), 'Doe, Jane');
   assert.equal(nameOf('<bare@example.com>'), '<bare@example.com>');
   assert.equal(nameOf('bare@example.com'), 'bare@example.com');
+  assert.equal(nameOf('Ann Author <ann@example.com>  '), 'Ann Author');
+  assert.equal(nameOf('a <b>c>'), 'a <b>c>');
+});
+
+test('nameOf reads a name of thousands of "<" or spaces at once', () => {
+  const start = performance.now();
+  assert.equal(nameOf('<'.repeat(100000)), '<'.repeat(100000));
+  assert.equal(nameOf(`a${' '.repeat(100000)}b`), `a${' '.repeat(100000)}b`);
+  assert.ok(performance.now() - start < 1000);
 });
 
 // 15:04:05, whatever the separators of the locale

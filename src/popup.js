@@ -4,7 +4,14 @@ function show(text) {
   document.getElementById('status').textContent = text;
 }
 
-const nameOf = author => author.replace(/\s*<[^>]*>\s*$/, '').replace(/^"|"$/g, '') || author;
+// No '<' inside the address and no '\s*' before it: either backtracked on a
+// name of thousands of '<' or spaces
+const nameOf = author =>
+  author
+    .trimEnd()
+    .replace(/<[^<>]*>$/, '')
+    .trimEnd()
+    .replace(/^"|"$/g, '') || author;
 
 // Quote the Message-ID ('#', '?', '%'...) but keep '@', as b4 does
 const loreUrl = msgid =>
