@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Patch Series",
-  "version": "0.1",
+  "version": "1.0",
   "author": "Baptiste Le Duc",
   "homepage_url": "https://github.com/baptleduc/thunderbird-patch-series",
   "description": "Simplify the reading of mailing-list patch series.",
