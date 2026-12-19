@@ -151,19 +151,38 @@ async function findSeries(sel) {
   // The series root is the cover letter, or patch 1 without one: the oldest
   // parent of the same series. A v2 sent in reply to the v1 cover letter
   // (git send-email --in-reply-to) has v1 messages as parents too.
-  // A parent outside the searched folders is taken as the root.
+  // A parent outside the searched folders (archived, or References cut
+  // short) is passed over; some mailers set only In-Reply-To, so the parents
+  // of the parent found are searched too, up to a cover letter. Where the
+  // climb stops, the oldest parent outside the searched folders (the cover
+  // letter sent only to the list) is taken as the root.
   const want = seriesKey(sel.subject);
-  let root = sel.headerMessageId;
   let rootMsg = sel;
   const [{ parents }] = await fetchFull([sel]);
-  for (const id of parents) {
-    const [m] = await query(series, { headerMessageId: id });
-    if (!m || !want || seriesKey(m.subject) === want) {
-      root = id;
-      rootMsg = m;
-      break;
+  const seen = new Set([sel.headerMessageId]);
+  const absent = new Set();
+  let ids = parents;
+  while (ids.length) {
+    const next = [...new Set(ids)].filter(i => !seen.has(i));
+    next.forEach(i => seen.add(i));
+    // The oldest parent first, usually the cover letter, then the others at
+    // once: each search reads the whole folder
+    const found = [];
+    const of = m => !want || seriesKey(m.subject) === want;
+    for (const batch of [next.slice(0, 1), next.slice(1)]) {
+      if (found.flat().some(of)) break;
+      found.push(...(await Promise.all(batch.map(id => query(series, { headerMessageId: id })))));
     }
+    found.forEach((f, i) => f.length || absent.add(next[i]));
+    const up = found.flat().find(of);
+    if (!up) break;
+    rootMsg = up;
+    ids = [];
+    if (want && patchNum(up.subject) !== 0) [{ parents: ids }] = await fetchFull([up]);
   }
+  const outside = ids.find(i => absent.has(i));
+  if (outside) rootMsg = undefined;
+  let root = outside || rootMsg.headerMessageId;
   // None of the series: a patch is sent in reply to its cover letter, even
   // one whose subject was mistyped ("[PATCH v4] 00/30]"): by the same sender
   // and with the same prefix. Not the v1 message, a review or a bug report

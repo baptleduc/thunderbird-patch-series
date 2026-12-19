@@ -44,6 +44,38 @@ test('series: the displayed patch, dated hours before its cover letter', async (
   eq(ids(s.patches.map(p => p.msg)), ['c1@x', 'p1@x', 'p2@x']);
 });
 
+test('series: from a reply whose oldest parent is not in the folder, or with only In-Reply-To', async () => {
+  const mails = mailbox();
+  // References starting with a message archived elsewhere, or cut short
+  mails.push({
+    headerMessageId: 'a1@x',
+    subject: 'Re: [PATCH 1/2] foo: add bar',
+    author: 'Bob <bob@example.com>',
+    date: '2026-01-04T10:00:00Z',
+    references: ['archived@x', 'c1@x', 'p1@x'],
+  });
+  // An answer to a review, with no References: one parent up at a time
+  mails.push({
+    headerMessageId: 'a2@x',
+    subject: 'Re: [PATCH 1/2] foo: add bar',
+    author: 'Bob <bob@example.com>',
+    date: '2026-01-04T11:00:00Z',
+    inReplyTo: 'r1@x',
+  });
+  for (const from of ['a1@x', 'a2@x']) {
+    const { s } = await series(from, {}, mails);
+    assert.equal(s.root, 'c1@x', from);
+    eq(ids(s.patches.map(p => p.msg)), ['c1@x', 'p1@x', 'p2@x'], from);
+  }
+});
+
+test('series: from a reply whose cover letter is not in the folder', async () => {
+  // The patches Cc'd to the maintainer, the cover letter only to the list
+  const mails = mailbox().filter(m => m.headerMessageId !== 'c1@x');
+  const { s } = await series('r1@x', {}, mails);
+  eq(ids(s.patches.filter(p => p.n).map(p => p.msg)), ['p1@x', 'p2@x']);
+});
+
 test('series: a cover letter with a mistyped subject is still the root', async () => {
   const mails = mailbox();
   mails.find(m => m.headerMessageId === 'c1@x').subject = '[PATCH] 0/2] foo: add bar';
