@@ -3,9 +3,40 @@
 // Finding a patch series and its replies, shared by the popup and the
 // background script.
 
-// "[PATCH v4 3/7]" -> "PATCH v4", 3, 7. A single patch, "[PATCH v2]", has no
-// number: it is patch 1 of 1. As b4 does, "[RFC v2 1/3]" is a series too.
-const PATCH_RE = /\[([^\]]*?\b(?:PATCH|RFC)\b[^\]]*?)\s*(?:\b(\d+)\/(\d+))?\]/i;
+// "[PATCH v4 3/7]" -> { name: 'PATCH v4', n: '3', total: '7', end }, end the
+// index after "]". A single patch, "[PATCH v2]", has no number: it is patch
+// 1 of 1. As b4 does, "[RFC v2 1/3]" is a series too. Read by hand: a regex
+// for it backtracks for seconds on a long subject.
+function patchPrefix(subject) {
+  // The first "[" whose text up to the next "]" has the word PATCH or RFC;
+  // without it, no "[" before that "]" has it either
+  for (let open = subject.indexOf('['); open >= 0;) {
+    const close = subject.indexOf(']', open);
+    if (close < 0) return null;
+    const inner = subject.slice(open + 1, close);
+    if (/\b(?:PATCH|RFC)\b/i.test(inner)) {
+      // "3/7" at the end, not glued to a word before it
+      const digitsBefore = i => {
+        while (i > 0 && inner[i - 1] >= '0' && inner[i - 1] <= '9') i--;
+        return i;
+      };
+      const t = digitsBefore(inner.length);
+      const s = digitsBefore(t - 1);
+      const numbered =
+        t < inner.length && inner[t - 1] === '/' && s < t - 1 && !/\w/.test(inner[s - 1] ?? ' ');
+      return numbered
+        ? {
+            name: inner.slice(0, s).trim(),
+            n: inner.slice(s, t - 1),
+            total: inner.slice(t),
+            end: close + 1,
+          }
+        : { name: inner.trim(), end: close + 1 };
+    }
+    open = subject.indexOf('[', close + 1);
+  }
+  return null;
+}
 
 // Review tags at the start of a line; quoted ones start with "> "
 const TAG_RE = /^[ \t]*(Reviewed-by|Acked-by|Tested-by):(.*)$/gim;
@@ -13,13 +44,13 @@ const TAG_ABBR = { 'reviewed-by': 'R-b', 'acked-by': 'A-b', 'tested-by': 'T-b' }
 
 // "[PATCH v4 3/7]" -> "PATCH v4/7": the same for every patch of a series
 function seriesKey(subject) {
-  const m = PATCH_RE.exec(subject);
-  return m && `${m[1].trim()}/${m[3] || 1}`;
+  const p = patchPrefix(subject);
+  return p && `${p.name}/${p.total || 1}`;
 }
 
 function patchNum(subject) {
-  const m = PATCH_RE.exec(subject);
-  return m ? +(m[2] || 1) : null;
+  const p = patchPrefix(subject);
+  return p ? +(p.n || 1) : null;
 }
 
 async function listAll(list) {
@@ -192,7 +223,7 @@ async function findSeries(sel) {
     const n = patchNum(m.subject);
     const prev = byNum.get(n);
     if (!prev || new Date(m.date) < new Date(prev.msg.date))
-      byNum.set(n, { msg: m, n, total: +(PATCH_RE.exec(m.subject)[3] || 1) });
+      byNum.set(n, { msg: m, n, total: +(patchPrefix(m.subject).total || 1) });
   }
   const patches = [...byNum.values()].sort((a, b) => a.n - b.n);
   return Object.assign(series, { root, key, base, patches, all: numbered && all });
@@ -244,8 +275,7 @@ async function loadReplies(series) {
 async function findVersions(series) {
   const first = series.patches[0];
   // What follows "[PATCH ...]", even after a list tag: "[foo-devel] [PATCH 1/2]"
-  const prefix = PATCH_RE.exec(first.msg.subject);
-  const title = first.msg.subject.slice(prefix.index + prefix[0].length).trim();
+  const title = first.msg.subject.slice(patchPrefix(first.msg.subject).end).trim();
   if (!title) return [];
   const found = await query(series, { subject: title, author: first.msg.author });
   const byKey = new Map();
