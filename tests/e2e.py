@@ -215,6 +215,21 @@ class Thunderbird(unittest.TestCase):
             await shown('b1@example.org');
             return selected();"""), 'b1@example.org')
 
+    def test_popup_copies_the_git_am_command(self):
+        command = self.js("""
+            await open('b2@example.org');
+            await popup(`[...content.document.querySelectorAll('#bar button')]
+              .find(b => b.textContent === 'git am').click()`);
+            const browser = document.querySelector('.webextension-popup-browser');
+            await until(() => inPopup(browser, `return [...content.document
+              .querySelectorAll('#bar button')].some(b => b.textContent === 'Copied')`),
+                        'copied');
+            return navigator.clipboard.readText();""")
+        self.assertEqual(command, 'curl -sfL --fail-early -A patch-series '
+                         + ' '.join(f'https://lore.kernel.org/r/b{n}@example.org/raw'
+                                    for n in (1, 2, 3))
+                         + ' > series.mbox && git am --patch-format=mboxrd series.mbox')
+
     def assertDiffColored(self):
         # The script colors the messages shown once the extension has started,
         # which may be after Marionette: show the message again until then
