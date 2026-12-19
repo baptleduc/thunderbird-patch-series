@@ -186,6 +186,11 @@ async function findSeries(sel) {
     if (want && patchNum(up.subject) !== 0) [{ parents: ids }] = await fetchFull([up]);
   }
   const outside = ids.find(i => absent.has(i));
+  // The message to search around: the displayed patch, or for a reply, which
+  // can come days after the patches, the oldest one of the series at hand.
+  // Not for a patch: one sent in reply to an older series with the same key
+  // ("[PATCH 1/2]" again) climbs up to that series.
+  const oldest = patchNum(sel.subject) > 0 && !/^re:/i.test(sel.subject) ? sel : rootMsg;
   if (outside) rootMsg = undefined;
   let root = outside || rootMsg.headerMessageId;
   // None of the series: a patch is sent in reply to its cover letter, even
@@ -201,7 +206,7 @@ async function findSeries(sel) {
     }
   }
 
-  const base = new Date(rootMsg ? rootMsg.date : sel.date).getTime();
+  const base = new Date((rootMsg || oldest).date).getTime();
   // A reply whose subject was edited has no key: take the root's
   const key = want || (rootMsg && seriesKey(rootMsg.subject));
 
@@ -212,7 +217,8 @@ async function findSeries(sel) {
   // their subjects all have "/<total>]" ("[PATCH v3 05/41]"). Else search
   // the messages of the root's sender. The patches are those of that sender
   // with the series key; when the root is not in the searched folders, its
-  // sender is unknown: those of a 1-day window around the displayed message.
+  // sender is unknown: those of a 1-day window around the oldest message at
+  // hand.
   const fromDate = new Date(base - SKEW);
   const tail = key && `/${key.split('/').pop()}]`;
   const numbered = tail && (want ? sel : rootMsg).subject.includes(tail);

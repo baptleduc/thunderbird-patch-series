@@ -74,9 +74,31 @@ test('series: from a reply whose oldest parent is not in the folder, or with onl
 test('series: from a reply whose cover letter is not in the folder', async () => {
   // The patches Cc'd to the maintainer, the cover letter only to the list
   const mails = mailbox().filter(m => m.headerMessageId !== 'c1@x');
-  // The ack on the cover letter is not taken for it
-  const { s } = await series('r1@x', {}, mails);
-  eq(ids(s.patches.map(p => p.msg)), ['p1@x', 'p2@x']);
+  // The answer to the review 4 days later
+  mails.find(m => m.headerMessageId === 'r2@x').date = '2026-01-05T11:30:00Z';
+  for (const from of ['r1@x', 'r2@x']) {
+    // The ack on the cover letter is not taken for it
+    const { s } = await series(from, {}, mails);
+    eq(ids(s.patches.map(p => p.msg)), ['p1@x', 'p2@x'], from);
+  }
+});
+
+test('series: a patch sent in reply to an older series whose cover letter is not in the folder', async () => {
+  // A new series, its cover letter only on the list, sent in reply to patch 1
+  // of an older one with the same key
+  const mails = mailbox().filter(m => m.headerMessageId !== 'c1@x');
+  for (const n of [1, 2])
+    mails.push({
+      headerMessageId: `n${n}@x`,
+      subject: `[PATCH ${n}/2] foo: add baz`,
+      author: 'Ann Author <ann@example.com>',
+      date: `2026-02-01T10:0${n}:00Z`,
+      references: ['c1@x', 'p1@x', 'n0@x'],
+    });
+  for (const from of ['n1@x', 'n2@x']) {
+    const { s } = await series(from, {}, mails);
+    eq(ids(s.patches.map(p => p.msg)), ['n1@x', 'n2@x'], from);
+  }
 });
 
 test('series: a cover letter sent in reply to a message not in the folder', async () => {
