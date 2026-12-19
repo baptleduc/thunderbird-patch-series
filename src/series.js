@@ -8,7 +8,7 @@
 const PATCH_RE = /\[([^\]]*?\b(?:PATCH|RFC)\b[^\]]*?)\s*(?:\b(\d+)\/(\d+))?\]/i;
 
 // Review tags at the start of a line; quoted ones start with "> "
-const TAG_RE = /^[ \t]*(Reviewed-by|Acked-by|Tested-by):[ \t]*(.*?)[ \t]*(?:<[^>\n]*>)?[ \t]*$/gim;
+const TAG_RE = /^[ \t]*(Reviewed-by|Acked-by|Tested-by):(.*)$/gim;
 const TAG_ABBR = { 'reviewed-by': 'R-b', 'acked-by': 'A-b', 'tested-by': 'T-b' };
 
 // "[PATCH v4 3/7]" -> "PATCH v4/7": the same for every patch of a series
@@ -38,8 +38,16 @@ async function displayedMessage(tab) {
 
 function reviewTags(text) {
   const tags = [];
-  for (const m of text.matchAll(TAG_RE))
-    tags.push({ type: TAG_ABBR[m[1].toLowerCase()], name: m[2].replace(/^"|"$/g, '') });
+  for (const m of text.matchAll(TAG_RE)) {
+    // The name, without the address. Cut here: a regex taking both apart
+    // backtracks for minutes on a line of a few thousand spaces.
+    let name = m[2].trim();
+    if (name.endsWith('>')) {
+      const at = name.indexOf('<', name.lastIndexOf('>', name.length - 2) + 1);
+      if (at >= 0) name = name.slice(0, at).trim();
+    }
+    tags.push({ type: TAG_ABBR[m[1].toLowerCase()], name: name.replace(/^"|"$/g, '') });
+  }
   return tags;
 }
 
