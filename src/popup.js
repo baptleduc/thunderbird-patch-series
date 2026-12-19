@@ -53,13 +53,19 @@ async function main() {
   if (!patches.length) return show('Not a patch series.');
 
   const total = Math.max(...patches.map(p => p.total));
+  // The first 10 patches missing, and how many more: a mistyped total
+  // ("[PATCH 1/10000000]") lists no ten million numbers
+  const have = new Set(patches.map(p => p.n).filter(n => n >= 1 && n <= total));
   const missing = [];
-  for (let i = 1; i <= total; i++) if (!patches.some(p => p.n === i)) missing.push(i);
+  for (let i = 1; i <= total && missing.length < 10; i++) if (!have.has(i)) missing.push(i);
+  const more = total - have.size - missing.length;
   // "<n> messages 🔗", the link opening the series on lore in the browser
   const count = patches.length;
   show(
     `${count} message${count > 1 ? 's' : ''}` +
-      (missing.length ? ` (missing: ${missing.join(', ')})` : '') +
+      (missing.length
+        ? ` (missing: ${missing.join(', ')}${more ? ` and ${more} more` : ''})`
+        : '') +
       ' ',
   );
   const lore = document.createElement('a');
