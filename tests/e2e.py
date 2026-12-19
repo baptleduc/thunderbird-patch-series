@@ -222,8 +222,11 @@ class Thunderbird(unittest.TestCase):
         self.assertEqual(self.js("""
             await open('b2@example.org');
             return popup(`const d = content.document;
-              return [d.hasFocus(), d.activeElement.classList.contains('current')]`);"""),
-            [True, True])
+              const s = content.getComputedStyle(d.activeElement);
+              return [d.hasFocus(), d.activeElement.classList.contains('current'),
+                      // Its ring inside: around it, it covers half of the next row
+                      parseFloat(s.outlineWidth) + parseFloat(s.outlineOffset) <= 0]`);"""),
+            [True, True, True])
 
     def assertDiffColored(self):
         # The script colors the messages shown once the extension has started,

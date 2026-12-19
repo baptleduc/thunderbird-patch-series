@@ -63,6 +63,11 @@
       li.current {
         background: #dde6f5;
       }
+      /* Inside the row: around it, the ring covers the rows above and below */
+      li:focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+      }
       li.unread .label {
         font-weight: bold;
       }
