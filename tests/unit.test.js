@@ -45,6 +45,14 @@ test('seriesKey is null for a subject that is not a patch', () => {
   assert.equal(seriesKey('[PATCHES] not a word match'), null);
 });
 
+test('seriesKey reads a subject of thousands of "[PATCH " at once', () => {
+  // Never closed: a regex for the prefix backtracked on it for seconds
+  const start = performance.now();
+  assert.equal(seriesKey('[PATCH '.repeat(1000)), null);
+  assert.equal(seriesKey(`${'[PATCH '.repeat(1000)}1/2]`), `${'PATCH ['.repeat(999)}PATCH/2`);
+  assert.ok(performance.now() - start < 100);
+});
+
 test('patchNum', () => {
   assert.equal(patchNum('[PATCH v4 3/7] x'), 3);
   assert.equal(patchNum('[PATCH 0/7] x'), 0);
